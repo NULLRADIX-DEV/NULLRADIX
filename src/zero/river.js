@@ -3,6 +3,24 @@
 const PRESENT = Infinity;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+export const BEND = 0.13; // how much of the axis an arm needs to reach its lane
+const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+
+/** where the middle of an arm runs at x */
+export const middle = (a, x) => a.y0 + (a.y1 - a.y0) * smooth((x - a.x0) / BEND);
+
+/** the arm closest to a point, -1 if none is within reach */
+export function armAt(arms, x, y, reach) {
+  let best = -1, near = reach;
+  arms.forEach((a, i) => {
+    const far = Math.abs(y - middle(a, x));
+    if (x < a.x0 || x > a.x1 || far > near) return;
+    best = i;
+    near = far;
+  });
+  return best;
+}
+
 /** "2026" or "Sep 2026" as a number, everything else is today */
 function when(v) {
   const [, month, year] = v.match(/^(?:([A-Z][a-z]{2}) )?(\d{4})$/) ?? [];
