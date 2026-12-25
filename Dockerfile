@@ -1,7 +1,7 @@
 # NULLRADIX als Container-Image: Vite-Build, ausgeliefert von nginx.
 # Gebaut von .github/workflows/image.yml, Betrieb: deploy/compose.yml hinter dem nginx des Hosts.
 
-FROM node:26-alpine@sha256:0b36e8c136b94cd4fcf02188228e76c31ad5872eef3fec8cbd2eee500cfd9e80 AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci && npm audit --audit-level=high
