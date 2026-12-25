@@ -49,7 +49,7 @@ function skills({ skills: groups, projects, experience }) {
     <div class="skills__group"><h3>${esc(g.group)}</h3><ul>${each(g.items, (s) => `
       <li><button type="button" class="wire" data-skill="${esc(s)}">${esc(s)}</button></li>`)}</ul></div>`)}
   </div>
-  <ul class="skills__to">${nodes.map((n, i) => `
+  <ul class="skills__to" style="--n: ${nodes.length}">${nodes.map((n, i) => `
     <li><a class="wire" href="#${esc(n.id)}" data-node="${i}">${esc(n.label)}</a></li>`).join('')}
   </ul>
   <p class="sr-only" data-wires aria-live="polite"></p>

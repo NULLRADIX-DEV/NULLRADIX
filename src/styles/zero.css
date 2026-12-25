@@ -282,7 +282,14 @@ html:not(.is-ready) .ch {
   color: color-mix(in oklab, var(--c-near) 82%, var(--c-void));
   transition: color var(--dur-fast) var(--ease);
 }
+/* no dead gaps between the rows */
+.skills__to .wire::before {
+  content: '';
+  position: absolute;
+  inset: calc((100% - (100svh - var(--head) - var(--foot)) / var(--n)) / 2 - 1px) -0.5rem;
+}
 .skills__to .wire {
+  position: relative;
   font-family: var(--ff-display);
   font-variation-settings: 'wght' 620, 'wdth' 100;
 }
