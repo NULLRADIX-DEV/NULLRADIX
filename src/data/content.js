@@ -173,17 +173,24 @@ export const experience = [
     org: "ModernV",
     role: "Lead Developer",
     from: "2026",
-    to: "Present",
+    to: "Sep 2026",
     summary: "Technical direction, reviews and architecture, from gameplay to database.",
     tech: ["Lua", "JavaScript", "HTML/CSS", "C#", ".NET", "Blazor", "MySQL"],
+  },
+  {
+    org: "ModernV",
+    role: "Deputy Project Lead",
+    from: "Sep 2026",
+    to: "Present",
+    summary: "Second in charge of the whole project.",
   },
   {
     org: "Fiverr",
     role: "Freelance Developer",
     from: "2026",
     to: "Present",
-    summary: "FiveM scripts, .NET backends, web and mobile apps on commission.",
-    tech: ["FiveM", ".NET", "Blazor", "MAUI"],
+    summary: "I take on everything I can build, from websites and apps to backends and FiveM scripts.",
+    tech: ["C#", "C++", "JavaScript", "Lua", "SQL", ".NET", "Blazor", "MAUI", "FiveM"],
   },
 ];
 

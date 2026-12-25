@@ -10,7 +10,7 @@ const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 export function createTrack(el, { max, experience, ids, onTurn }) {
   const { ticks, arms } = layoutRiver(experience);
   const box = qs('[data-river]', el), names = qsa('.river__name', el);
-  const marks = ticks.map((k) => box.appendChild(make('span', { class: 'river__year', 'aria-hidden': 'true' }, String(k.year))));
+  const marks = ticks.map((k) => box.appendChild(make('span', { class: 'river__year', 'aria-hidden': 'true' }, k.label)));
   const at = new Float32Array(max), speed = new Float32Array(max), off = new Float32Array(max), arm = new Uint8Array(max), R = seeded(23);
   // longer arms get more of the swarm
   const share = arms.map((a) => a.x1 - a.x0 + 0.06), sum = share.reduce((a, b) => a + b, 0);
@@ -38,6 +38,7 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
       arms.forEach((a, i) => {
         const straight = a.y0 === a.y1, falls = a.y1 > a.y0;
         if (L.tall && a.x1 === 1) put(names[i], 1, a.y1, -names[i].offsetWidth / 2, 2); // named where it ends
+        else if (L.tall && straight && !a.first) put(names[i], a.x0 + 0.015, a.y1, -thick - 8 - names[i].offsetWidth);
         else if (L.tall) put(names[i], a.x0 + (straight ? 0.015 : BEND * 0.8), a.y1, thick + 8);
         // outside of the bend, clear of the arm
         else put(names[i], a.x0 + (a.first ? 0 : straight ? 0.012 : BEND * 0.7), a.y1, 0, falls ? thick + 8 : -thick - 36);
