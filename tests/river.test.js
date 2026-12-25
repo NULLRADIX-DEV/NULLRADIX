@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BEND, armAt, layoutRiver, middle } from '../src/zero/river.js';
+import { BEND, armAt, layoutRiver, middle, routesOf } from '../src/zero/river.js';
 import { experience } from '../src/data/content.js';
 
 const R = layoutRiver(experience);
@@ -50,4 +50,23 @@ test('a point beside the river finds no arm', () => {
   assert.equal(armAt(R.arms, 0.1, 0.05, 0.07), -1);
   assert.equal(armAt(R.arms, R.arms[0].x0 - 0.05, 0.5, 0.07), -1);
   assert.equal(armAt(R.arms, 1.05, R.arms.at(-1).y1, 0.07), -1);
+});
+
+test('every route runs from the first year to today without a gap or a jump', () => {
+  const routes = routesOf(R.arms);
+  assert.equal(routes.length, R.arms.filter((a) => a.x1 === 1).length);
+  for (const legs of routes) {
+    assert.equal(legs[0].x0, 0);
+    assert.equal(legs.at(-1).x1, 1);
+    for (let k = 1; k < legs.length; k++) {
+      const a = R.arms[legs[k - 1].arm], b = R.arms[legs[k].arm], x = legs[k].x0;
+      assert.equal(legs[k - 1].x1, x);
+      assert.ok(Math.abs(middle(a, x) - middle(b, x)) < 1e-9, 'the stream steps at a branch');
+    }
+  }
+});
+
+test('every station is on a route', () => {
+  const seen = new Set(routesOf(R.arms).flatMap((legs) => legs.map((l) => l.arm)));
+  assert.equal(seen.size, R.arms.length);
 });
