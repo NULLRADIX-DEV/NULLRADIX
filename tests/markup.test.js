@@ -26,7 +26,7 @@ test('skills shows every group and skill', () => {
 });
 
 test('track shows every station in full', () => {
-  for (const x of content.experience) for (const v of [x.org, x.role, x.from, x.to, x.summary, ...x.tech]) has('track', v);
+  for (const x of content.experience) for (const v of [x.org, x.role, x.from, x.to, x.summary, ...(x.tech ?? [])]) has('track', v);
 });
 
 test('contact shows the address and every social', () => {

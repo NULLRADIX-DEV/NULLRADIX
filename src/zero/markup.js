@@ -58,16 +58,18 @@ function skills({ skills: groups, projects, experience }) {
 
 function track({ experience }) {
   const labels = stationLabels(experience);
+  // a later role flows on in the same arm, its place is only read out
+  const name = (l, org) => (l === org ? esc(l) : `<span class="sr-only">${esc(org)} </span>${esc(l.slice(org.length + 1))}`);
   return `
 <section class="ch ch-track" data-chapter="track" aria-labelledby="h-track" hidden>
   <h2 class="sr-only" id="h-track">Track record</h2>
-  <div class="river" data-river>${each(labels, (l) => `<a class="river__name" href="#${slug(l)}">${esc(l)}</a>`)}</div>
+  <div class="river" data-river>${labels.map((l, i) => `<a class="river__name" href="#${slug(l)}">${name(l, experience[i].org)}</a>`).join('')}</div>
   <div class="track__copy scroll" aria-live="polite">${experience.map((x, i) => `
     <article data-entry="${slug(labels[i])}" hidden>
       <h3 class="title">${esc(x.role)}</h3>
       <p class="meta">${esc(x.org)}, ${esc(x.from)} - ${esc(x.to)}</p>
       <p class="text">${esc(x.summary)}</p>
-      <p class="meta">${esc((x.tech ?? []).join(', '))}</p>
+      ${x.tech ? `<p class="meta">${esc(x.tech.join(', '))}</p>` : ''}
     </article>`).join('')}
   </div>
 </section>`;

@@ -8,12 +8,12 @@ const usedIn = (skill) => links.filter((l) => l.skill === skill).map((l) => node
 
 test('station names are unique', () => {
   const s = stationLabels(experience);
-  assert.deepEqual(s, ['Self-taught', '4SELLERS', 'ModernV', 'ModernV Lead', 'Fiverr']);
+  assert.deepEqual(s, ['Self-taught', '4SELLERS', 'ModernV', 'ModernV Lead', 'ModernV Deputy', 'Fiverr']);
   assert.equal(slug('ModernV Lead'), 'modernv-lead');
 });
 
 test('C# flows to exactly the places that list it', () => {
-  assert.deepEqual(usedIn('C#'), ['BookHeart', 'NOOSE', 'Edvaniq', 'NuGet Libraries', '4SELLERS', 'ModernV', 'ModernV Lead']);
+  assert.deepEqual(usedIn('C#'), ['BookHeart', 'NOOSE', 'Edvaniq', 'NuGet Libraries', '4SELLERS', 'ModernV', 'ModernV Lead', 'Fiverr']);
 });
 
 test('different spellings of one thing meet', () => {
@@ -23,7 +23,7 @@ test('different spellings of one thing meet', () => {
 });
 
 test('C++ is not C and not C#', () => {
-  assert.deepEqual(usedIn('C++'), ['Fluid Sim', 'Self-taught']);
+  assert.deepEqual(usedIn('C++'), ['Fluid Sim', 'Self-taught', 'Fiverr']);
 });
 
 test('a skill nobody lists gets no link', () => {

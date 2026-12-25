@@ -1,11 +1,17 @@
 /** The track record as a river, every station an arm branching off the one before. */
 
 const PRESENT = Infinity;
-const year = (v) => (/^\d+$/.test(v) ? Number(v) : PRESENT);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026" or "Sep 2026" as a number, everything else is today */
+function when(v) {
+  const [, month, year] = v.match(/^(?:([A-Z][a-z]{2}) )?(\d{4})$/) ?? [];
+  return year ? Number(year) + Math.max(0, MONTHS.indexOf(month)) / 12 : PRESENT;
+}
 
 /** everything in units of the river's box: x along the time, y across it */
 export function layoutRiver(experience) {
-  const spans = experience.map((x) => ({ from: year(x.from), to: year(x.to) }));
+  const spans = experience.map((x) => ({ from: when(x.from), to: when(x.to) }));
   const years = [...new Set(spans.flatMap((s) => [s.from, s.to]))].filter((y) => y !== PRESENT).sort((a, b) => a - b);
 
   // long quiet years are squeezed, otherwise everything recent lands on one spot
@@ -15,7 +21,7 @@ export function layoutRiver(experience) {
   const ticks = years.map((y, i) => {
     const x = at / total;
     at += steps[i];
-    return { year: y, x };
+    return { year: y, x, label: y % 1 ? MONTHS[Math.round((y % 1) * 12)] : String(y) };
   });
   const xOf = (y) => (y === PRESENT ? 1 : ticks.find((t) => t.year === y).x);
 
