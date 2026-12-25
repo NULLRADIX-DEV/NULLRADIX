@@ -1,124 +1,97 @@
-/**
- * 404: no film here, just the void and a field of particles that forms the number. The cursor (or a
- * finger) pushes them apart and they spring back; now and then the signal tears along a line.
- * Leaving goes through the lens like every other page.
- */
+/** 404: the fours keep falling apart, the zero holds and glides back to the start page. */
 import './styles/notfound.css';
 import '@fontsource-variable/roboto-flex/full.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
-import { createPoints } from './scenes/points.js';
-import { createSwarm, stepSwarm } from './scenes/swarm-sim.js';
-import { wirePageJumps, takeArrival, coordOf } from './modules/pagejump.js';
+import { ZERO, wirePassage } from './modules/passage.js';
+import { qs } from './utils/dom.js';
+import { createRing } from './zero/cast.js';
+import { RATIO, RIM, layoutFor } from './zero/dial.js';
+import { createField } from './zero/field.js';
+import { sampleText } from './zero/glyphs.js';
+import { seeded } from './zero/shapes.js';
 
-const N = 12000;
-const FONT = '"Roboto Flex Variable"';
-const rnd = (n) => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-  return x - Math.floor(x);
-};
+const FAT = 0.3; // the rim next to the heavy fours
+const GAP = 0.2;
+const root = document.documentElement;
+const max = matchMedia('(pointer: coarse)').matches ? 12000 : 32000;
+const field = createField(qs('[data-field]'), max);
+const ring = createRing(max);
+const fx = new Float32Array(max), fy = new Float32Array(max), dx = new Float32Array(max), dy = new Float32Array(max);
+let L = null, four = null, zero = null, half = 0, reach = 0, spin = 0, leaving = false;
 
-const canvas = document.querySelector('[data-nf]');
-const xyz = document.querySelector('[data-nf-xyz]');
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const points = createPoints(canvas, { crisp: 0.85 });
-const sim = createSwarm(N);
-const ux = new Float32Array(N), uy = new Float32Array(N); // home in units of the glyph box
-const hx = new Float32Array(N), hy = new Float32Array(N), data = new Float32Array(N * 3), phase = new Float32Array(N);
-const pointer = { x: 0, y: 0, inside: false };
-let vw = 0, vh = 0, box = null, tear = 0;
-
-document.querySelector('[data-nf-path]').textContent = `${location.pathname}  ->  ${coordOf(location.pathname)}`;
-
-// sample the glyphs once, in a unit box; the screen size is applied every frame
-function sample() {
-  const W = 1200, H = 520, cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.font = `800 460px ${FONT}`;
-  g.letterSpacing = '-12px';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = '#fff';
-  g.fillText('404', W / 2, H / 2 + 20);
-  const d = g.getImageData(0, 0, W, H).data, pts = [];
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 120) pts.push(x, y);
-  const n = pts.length / 2;
-  for (let i = 0; i < N; i++) {
-    const j = Math.floor(rnd(i * 9.91 + 3) * n);
-    ux[i] = (pts[j * 2] + (rnd(i * 4.4) - 0.5) * 2) / W - 0.5;
-    uy[i] = (pts[j * 2 + 1] + (rnd(i * 5.5) - 0.5) * 2) / H - 0.5;
-    phase[i] = rnd(i * 6.61) * 6.2832;
-  }
+const R = seeded(29);
+for (let i = 0; i < max; i++) {
+  const a = R() * Math.PI * 2, r = R() ** 2;
+  dx[i] = Math.cos(a) * r;
+  dy[i] = Math.sin(a) * r + r * 0.6; // crumbs fall
 }
 
 function layout() {
-  vw = innerWidth;
-  vh = innerHeight;
-  points.resize(vw, vh);
-  const w = Math.min(vw * 0.86, 980), h = (w * 520) / 1200;
-  box = { cx: vw / 2, cy: Math.min(vh * 0.36, vh / 2 - 60), w, h };
-}
-
-addEventListener('pointermove', (e) => {
-  pointer.x = e.clientX;
-  pointer.y = e.clientY;
-  pointer.inside = true;
-});
-document.documentElement.addEventListener('pointerleave', () => (pointer.inside = false));
-addEventListener('touchmove', (e) => {
-  pointer.x = e.touches[0].clientX;
-  pointer.y = e.touches[0].clientY;
-  pointer.inside = true;
-}, { passive: true });
-addEventListener('touchend', () => (pointer.inside = false), { passive: true });
-addEventListener('resize', layout);
-
-let last = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(1 / 30, (now - (last || now)) / 1000);
-  last = now;
-  const t = now / 1000;
-  for (let i = 0; i < N; i++) {
-    hx[i] = box.cx + ux[i] * box.w + (still ? 0 : Math.sin(t * 0.8 + phase[i]) * 0.8);
-    hy[i] = box.cy + uy[i] * box.h + (still ? 0 : Math.cos(t * 0.7 + phase[i]) * 0.8);
-  }
-  // signal lost: now and then a band of the field tears sideways
-  if (!still && (tear -= dt) < 0) {
-    tear = 2.5 + Math.random() * 3;
-    const y0 = box.cy + (Math.random() - 0.5) * box.h, band = 6 + Math.random() * 18, kick = (Math.random() - 0.5) * 2600;
-    for (let i = 0; i < N; i++) if (Math.abs(hy[i] - y0) < band) sim.vx[i] += kick;
-  }
-  stepSwarm(sim, hx, hy, dt, { x: pointer.x, y: pointer.y, radius: Math.max(70, Math.min(150, vw * 0.08)), on: pointer.inside });
-  for (let i = 0, j = 0; i < N; i++, j += 3) {
-    const speed = Math.abs(sim.vx[i]) + Math.abs(sim.vy[i]);
-    data[j] = hx[i] + sim.ox[i];
-    data[j + 1] = hy[i] + sim.oy[i];
-    data[j + 2] = 0.5 * (1 + 0.15 * Math.sin(t * 3 + phase[i])) + Math.min(0.6, speed * 0.0025);
-  }
-  points.draw(data, N);
-  if (pointer.inside) {
-    const f = (v) => (v < 0 ? '-' : '+') + String(Math.abs(Math.round(v))).padStart(4, '0');
-    xyz.textContent = `x ${f(pointer.x - vw / 2)}  y ${f(vh / 2 - pointer.y)}`;
+  L = layoutFor(innerWidth, innerHeight, true);
+  root.dataset.screen = L.tall ? 'tall' : L.short ? 'short' : 'wide';
+  field.resize(L);
+  if (!four) return;
+  const wide = four.hw / four.hh, room = L.vh - L.head - L.foot;
+  half = Math.min(room * (L.short ? 0.27 : 0.25), (L.vw * 0.86) / (4 * wide + 2 * RATIO + 2 * GAP));
+  const b = half / (1 + FAT), cy = L.head + room * 0.4;
+  zero = { cx: L.vw / 2, cy, a: b * RATIO, b };
+  reach = half * (RATIO + GAP + wide);
+  root.style.setProperty('--under', `${(cy + half).toFixed(1)}px`);
+  const q = seeded(31), k = half / four.hh;
+  for (let i = 0; i < max; i++) {
+    const j = Math.floor((q() * four.pts.length) / 2) * 2;
+    fx[i] = zero.cx + (i % 2 ? reach : -reach) + (four.pts[j] + q() * 2) * k;
+    fy[i] = cy + (four.pts[j + 1] + q() * 2) * k;
   }
 }
 
-document.fonts.load(`800 100px ${FONT}`).then(() => {
-  sample();
-  layout();
-  // the field arrives from everywhere
-  if (!still)
-    for (let i = 0; i < N; i++) {
-      sim.ox[i] = (rnd(i * 1.7) - 0.5) * vw * 1.4;
-      sim.oy[i] = (rnd(i * 2.9) - 0.5) * vh * 1.4;
+const scene = {
+  fill(out, n, t, dt) {
+    if (leaving) {
+      ring.turn(0);
+      for (let i = 0; i < n; i++) ring.put(out, i, L, RIM);
+      return;
     }
-  requestAnimationFrame(frame);
+    spin += dt * 0.1;
+    ring.turn(spin);
+    const crumble = Math.max(0, Math.sin(t * 0.9)) ** 5 * half * 0.9;
+    for (let i = 0; i < n; i++) {
+      if (i % 5 < 2) ring.put(out, i, zero, FAT);
+      else {
+        out.x[i] = fx[i] + dx[i] * crumble;
+        out.y[i] = fy[i] + dy[i] * crumble;
+        out.b[i] = 0.55;
+      }
+    }
+  },
+};
+
+layout();
+addEventListener('resize', layout);
+addEventListener('pointermove', (e) => Object.assign(field.pointer, { x: e.clientX, y: e.clientY, on: true }));
+addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && (field.pointer.on = false));
+root.addEventListener('pointerleave', () => (field.pointer.on = false));
+
+document.fonts.load('800 100px "Roboto Flex Variable"').catch(() => {}).then(() => {
+  four = sampleText('4');
+  layout();
+  field.show(scene);
+  field.start();
 });
 
-const arrival = takeArrival();
-if (!still || arrival) {
-  const jump = wirePageJumps();
-  if (arrival) jump.arrive({ ...arrival, ready: () => document.fonts.ready });
-}
+wirePassage(
+  async (word) => {
+    field.haste(2.6);
+    field.pointer.on = false;
+    if (word) field.word(word);
+    else leaving = true;
+    await new Promise((r) => setTimeout(r, 640));
+    return word || ZERO;
+  },
+  () => {
+    leaving = false;
+    field.haste(1);
+    field.word('');
+  },
+);

@@ -5,139 +5,162 @@ import '@fontsource-variable/roboto-flex/full.css'; // wght + wdth + opsz axes
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 
-import { env, setMotionOverride } from './modules/env.js';
-import { createPanel } from './modules/panel.js';
-import { renderContent, wireCopy, tour } from './scenes/content.js';
-import { renderDossier } from './scenes/dossier.js';
-import { createStage } from './stage/stage.js';
-import { createHud } from './stage/hud.js';
-import { createFx } from './stage/fx.js';
-import { createGate } from './stage/gate.js';
-import { createHero } from './scenes/hero.js';
-import { createAbout } from './scenes/about.js';
-import { createWork } from './scenes/work.js';
-import { createSkills } from './scenes/skills.js';
-import { createContact } from './scenes/contact.js';
-import { createSwarmLayer } from './scenes/swarm.js';
-import { createWordplay } from './scenes/wordplay.js';
-import { createTerminal } from './modules/terminal.js';
-import { createCut } from './stage/cut.js';
-import { createReactive } from './stage/react.js';
-import { createScrub } from './stage/scrub.js';
-import { createHints } from './stage/hints.js';
-import { wirePageJumps, takeArrival } from './modules/pagejump.js';
-import { createSphereLayer } from './scenes/sphere.js';
-import { createSound } from './audio/sound.js';
-import { pickFormat } from './stage/cover.js';
+import content from './data/content.js';
+import { ZERO, takeWord, wirePassage } from './modules/passage.js';
 import { qs, qsa } from './utils/dom.js';
-import { bindSfx } from './utils/sfx.js';
+import { layoutFor } from './zero/dial.js';
+import { chaptersHtml } from './zero/markup.js';
+import { slug, stationLabels } from './zero/links.js';
+import { createRing, createCaster } from './zero/cast.js';
+import { createClouds } from './zero/glyphs.js';
+import { createField } from './zero/field.js';
+import { wireInput } from './zero/input.js';
+import { createTop } from './zero/scenes/top.js';
+import { createAbout } from './zero/scenes/about.js';
+import { createWork } from './zero/scenes/work.js';
+import { createSkills } from './zero/scenes/skills.js';
+import { createTrack } from './zero/scenes/track.js';
+import { createContact } from './zero/scenes/contact.js';
 
-let stage = null;
+const { projects, experience, skills } = content;
+const root = document.documentElement;
+const handed = takeWord();
 
-function boot() {
-  takeArrival(); // the start page opens onto its gate, not through the lens
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
-  const panel = createPanel({ onOpen: () => stage?.pause(), onClose: () => stage?.resume(), list: tour.map((x) => x.project) });
-  const anchors = renderContent(panel);
-  renderDossier(panel);
-  wireCopy();
-  if (env.mode === 'film') startFilm(anchors, panel);
-  else startStatic(false);
+qs('[data-status]').textContent = content.profile.status;
+qs('#main').insertAdjacentHTML('beforeend', chaptersHtml(content));
+
+const max = matchMedia('(pointer: coarse)').matches ? 12000 : 32000;
+const stations = stationLabels(experience).map(slug);
+const kit = {
+  max,
+  ring: createRing(max),
+  cast: createCaster(createClouds(max)),
+  projects,
+  experience,
+  skills,
+  ids: stations,
+  onTurn: (id) => {
+    history.replaceState(null, '', `#${id}`);
+    showEntry(id);
+  },
+};
+const BUILD = { top: createTop, about: createAbout, work: createWork, skills: createSkills, track: createTrack, contact: createContact };
+const scenes = {};
+for (const [id, build] of Object.entries(BUILD)) scenes[id] = build(qs(`[data-chapter="${id}"]`), kit);
+
+const field = createField(qs('[data-field]'), max);
+let at = null, L = null;
+
+/** hash to chapter and entry, null for anything else */
+function route(hash) {
+  const id = decodeURIComponent(hash.replace(/^#/, ''));
+  if (!id || id === 'top' || id === 'index') return { chapter: 'top' };
+  if (scenes[id]) return { chapter: id };
+  if (projects.some((p) => p.id === id)) return { chapter: 'work', entry: id };
+  if (stations.includes(id)) return { chapter: 'track', entry: id };
+  return null;
 }
 
-function startFilm(anchors, panel) {
-  document.body.dataset.mode = 'film';
-  const sound = createSound({ arm: false });
-  const gate = createGate({
-    onEnter: (withSound) => {
-      sound.enter(withSound);
-      stage?.enableTilt(); // inside the click: iOS asks for motion access here
-      stage?.resume();
-    },
-  });
-  stage = createStage({
-    hold: gate.done,
-    onJump: (phase) => sound.jump(phase),
-    onStatus: (s) => (document.body.dataset.filmState = s),
-    onFail: () => {
-      stage?.destroy();
-      stage = null;
-      startStatic(true);
-    },
-  });
-  stage.add(gate.update);
-  stage.add(sound.update); // first: the visuals read this frame's levels and hits
-  const react = createReactive({ sound, stage });
-  stage.add(react.update);
-  stage.add(createHud());
-  stage.add(createScrub({ stage }));
-  stage.add(createFx());
-  stage.add(createSphereLayer({ react }));
-  stage.add(createHero());
-  stage.add(createAbout());
-  stage.add(createWork(anchors));
-  stage.add(createSkills());
-  const swarm = createSwarmLayer({ react });
-  stage.add(swarm.update);
-  const wordplay = createWordplay(swarm);
-  stage.add(wordplay.update);
-  stage.add(createContact());
-  const cut = createCut({ stage, swarm });
-  stage.add(cut.update); // last: it reads where everything ended up this frame
-  const terminal = createTerminal({ stage, panel, wordplay, swarm, cut: cut.toggle });
-  stage.add(createHints({ terminal, cut }));
-  wirePageJumps({ onPhase: (p) => sound.jump(p) }); // Impressum, Datenschutz: through the lens
-  wireUiSound(sound);
-  motionToggle('Motion on', () => {
-    setMotionOverride('0');
-    location.reload();
-  });
-  stage.start();
-  stage.pause(); // no scrolling past the entrance
-  if (import.meta.env.DEV) Object.assign(window, { __nrStage: stage, __nrSound: sound, __nrSwarm: swarm });
+function showEntry(id) {
+  const { el } = scenes[at];
+  for (const a of qsa('[data-entry]', el)) a.hidden = a.dataset.entry !== id;
+  for (const o of qsa('[data-overview]', el)) o.hidden = !!id;
+  for (const a of qsa('.names a, .river__name', el)) a.toggleAttribute('aria-current', a.hash === `#${id}`);
+  const copy = qs('.scroll', el);
+  if (copy) copy.scrollTop = 0;
 }
 
-// interface sounds: a tick when the pointer reaches something clickable, a press when it is used
-function wireUiSound(sound) {
-  bindSfx(sound.ui);
-  const hit = 'a, button, [data-scrub]';
-  let over = null;
-  if (matchMedia('(pointer: fine)').matches)
-    document.addEventListener('pointerover', (e) => {
-      const t = e.target.closest?.(hit);
-      if (t && t !== over) sound.ui('tick');
-      over = t;
-    });
-  document.addEventListener('click', (e) => e.target.closest?.('a, button') && sound.ui('press'), true);
+function lay() {
+  if (!at) return; // resized while the fonts are still loading
+  const scene = scenes[at];
+  L = layoutFor(innerWidth, innerHeight, scene.roomy);
+  root.dataset.screen = L.tall ? 'tall' : L.short ? 'short' : 'wide';
+  const px = { head: L.head, foot: L.foot, cx: L.cx, cy: L.cy, under: L.cy + L.b * 1.2 - L.head, copy: L.cx - L.a * 1.17 - 44 };
+  for (const [k, v] of Object.entries(px)) root.style.setProperty(`--${k}`, `${v.toFixed(1)}px`);
+  field.resize(L);
+  scene.layout(L);
 }
 
-function startStatic(fallback) {
-  document.body.dataset.mode = 'static';
-  qs('[data-gate]').hidden = true;
-  document.documentElement.classList.remove('is-gated');
-  // the film is gone: drop every inline style the choreography left behind
-  for (const n of qsa('main [style], [data-anchors] [style], [data-leaders] *')) {
-    if (n.closest('[data-panel]')) continue;
-    if (n.namespaceURI === 'http://www.w3.org/2000/svg') n.remove();
-    else n.removeAttribute('style');
+function show({ chapter, entry }) {
+  const scene = scenes[chapter], changed = at !== chapter;
+  if (changed) {
+    const lost = at && scenes[at].el.contains(document.activeElement);
+    if (at) scenes[at].leave?.();
+    at = chapter;
+    root.dataset.at = chapter;
+    for (const [id, s] of Object.entries(scenes)) s.el.hidden = id !== chapter;
+    for (const a of qsa('[data-nav] a')) a.toggleAttribute('aria-current', a.hash === `#${chapter}`);
+    lay();
+    if (lost) {
+      const h = qs('h1, h2', scene.el);
+      h.tabIndex = -1;
+      h.focus({ preventScroll: true });
+    }
   }
-  window.scrollTo(0, 0);
-  const fmt = pickFormat(innerWidth, innerHeight);
-  for (const s of qsa('[data-scene]')) s.style.setProperty('--still', `url(/film/${fmt}/stills/${s.dataset.scene}.webp)`);
-  qs('[data-sound]').hidden = true;
-  if (!fallback && env.filmSupported)
-    motionToggle('Play film', () => {
-      setMotionOverride('1');
-      location.reload();
-    });
+  scene.select?.(entry);
+  showEntry(entry ?? scene.first);
+  field.show(scene);
 }
 
-function motionToggle(text, onClick) {
-  const b = qs('[data-motion]');
-  b.hidden = false;
-  b.textContent = text;
-  b.onclick = onClick;
+const input = wireInput({
+  field,
+  scene: () => scenes[at] ?? {},
+  layout: () => L,
+  back() {
+    if (!at) return;
+    if (scenes[at].back?.()) return;
+    if (at === 'work' && location.hash !== '#work') location.hash = 'work';
+    else if (at !== 'top') location.hash = 'top';
+  },
+});
+
+addEventListener('hashchange', () => {
+  const to = route(location.hash);
+  if (!to) return;
+  input.quiet();
+  show(to);
+});
+addEventListener('resize', lay);
+addEventListener('scroll', () => at && scenes[at].layout(L), { passive: true });
+
+qs('[data-copy]').addEventListener('click', async ({ currentTarget: b }) => {
+  try {
+    await navigator.clipboard.writeText(b.dataset.copy);
+    b.textContent = 'Copied';
+  } catch {
+    b.textContent = 'Copying is blocked, select the address';
+  }
+  setTimeout(() => (b.textContent = 'Copy email'), 2200);
+});
+
+/** the zero as the 404 page leaves it */
+function ringSpots() {
+  const spots = { x: new Float32Array(max), y: new Float32Array(max), b: new Float32Array(max) };
+  const home = layoutFor(innerWidth, innerHeight, true);
+  kit.ring.turn(0);
+  for (let i = 0; i < max; i++) kit.ring.put(spots, i, home);
+  return spots;
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-else boot();
+// on the way out the swarm writes the name of the next page
+wirePassage(
+  async (word) => {
+    field.haste(2.6);
+    field.word(word);
+    await new Promise((r) => setTimeout(r, word ? 620 : 0));
+  },
+  () => {
+    field.haste(1);
+    field.word('');
+  },
+);
+// the shapes need the display font
+Promise.all([document.fonts.load('800 100px "Roboto Flex Variable"'), document.fonts.ready])
+  .catch(() => {})
+  .then(() => {
+    show(route(location.hash) ?? { chapter: 'top' });
+    root.classList.add('is-ready');
+    if (handed === ZERO) field.put(ringSpots(), 0.6);
+    else field.start();
+    if (import.meta.env.DEV) window.__nr = { field, scenes };
+  });

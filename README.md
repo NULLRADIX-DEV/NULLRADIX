@@ -1,17 +1,12 @@
 # NULLRADIX
 
-Das Portfolio von Tristan unter [nullradix.de](https://nullradix.de). Die Startseite ist ein vorgerenderter 3D-Film, den der Scroll abspielt: Wer scrollt, fliegt mit der Kamera von einem Partikel-Ursprung durch eine Röhre aus Code über eine Koordinatenebene mit den Projekten bis zum Kontakt. Alles, was man liest oder anklickt, ist echtes HTML und folgt derselben Kamera wie der Film. Nach dem Film schiebt sich ein ruhiger Index über das letzte Bild, der alle Inhalte noch einmal lesbar auf einer Seite zeigt.
+Das Portfolio von Tristan unter [nullradix.de](https://nullradix.de). Die Startseite besteht aus einem einzigen Schwarm von Partikeln, der sich in das verwandelt, was man öffnet: Am Anfang bildet er eine Null, bei den Projekten eine Wählscheibe, bei den Skills ein Netz und beim Werdegang einen Fluss. Alles, was man liest oder anklickt, ist echtes HTML darüber. Es gibt kein Video, kein UI-Framework und nichts zu scrollen.
 
-## Was es zu entdecken gibt
+## Bedienung
 
-- **Terminal:** `^` (oder `~`) oder der `>_`-Button unten öffnet es, `help` zeigt die Befehle (`goto work`, `open noose`, `morph hallo`, `about`, `cut` …).
-- **Director's Cut:** `D` (am Filmende `Shift+D`) zeigt die Maschinerie hinter dem Film: die 3D-Welt als Drahtgitter, die mitlaufenden Elemente, den Kamerapfad, die Cue-Liste und die Telemetrie des Players.
-- **Wort-Morph:** Am Ende einfach tippen, die Partikel des NULLRADIX-Schriftzugs formen das Wort. Auf dem Handy den Schriftzug antippen.
-- **Timeline:** Die Leiste unten rechts zeigt beim Überfahren ein Vorschaubild, ein Klick springt durch die Linse dorthin, Ziehen spult.
-- **Speed-Effekte:** Schnell vorwärts scrollen gibt Zoom-Blur, schnell zurück einen VHS-Rewind.
-- **Sound:** live erzeugt, standardmäßig an. Der Equalizer, der Film und die Partikel reagieren darauf.
-- **Handy:** Der Film folgt der Neigung des Geräts, der Finger drückt Partikel weg. Tastenkürzel gibt es dort nicht.
-- **Zwischen den Seiten** (Impressum, Datenschutz) geht es durch die Linse, unbekannte Pfade landen auf einer eigenen 404-Szene.
+Bei den Projekten dreht man die Null mit der Maus, dem Finger, dem Mausrad oder den Pfeiltasten. In den anderen Bereichen gehen Pfeiltasten und Mausrad durch die Einträge, Esc geht einen Schritt zurück. Wer einfach lostippt, bekommt sein Wort aus Partikeln, auf dem Handy nach einem Tipp in die Null.
+
+Jeder Bereich, jedes Projekt und jede Station hat eine eigene Adresse, etwa `/#skills`, `/#noose` oder `/#4sellers`.
 
 ## Lokal starten
 
@@ -24,26 +19,24 @@ npm test                     # node --test
 npm run build                # nach dist/
 ```
 
-Wenn dein System „Bewegung reduzieren“ eingeschaltet hat, bekommst du die statische Fassung. Mit `?motion=1` erzwingst du den Film, mit `?motion=0` die statische Seite.
-
-## Der Film
-
-Die Filmdateien liegen unter `public/film/` im Repo (rund 50 MB, beide Formate: 1600×900 und 900×1600). Sie entstehen im Video-Kit (`NULLRADIX_Videos/nullradix-video-kit/work/site-film`): `python render_site.py` rendert und schreibt Segmente, Standbilder und das Vorschaubild-Sprite der Timeline direkt nach `public/film/`, `python render_site.py --thumbs-only` erneuert nur das Sprite. Danach die geänderten Dateien committen.
-
 ## Inhalte ändern
 
-Alle Texte stehen in [`src/data/content.js`](src/data/content.js), nur die Hero-Zeile steht in `index.html`. Film und Seite müssen dieselbe Welt beschreiben: Ein Projekt steht im Film an seiner Koordinate `coord`, und `npm test` schlägt fehl, wenn `content.js` und `src/film/world.js` dabei auseinanderlaufen. Neue Projekte, Skill-Gruppen oder Stationen im Werdegang brauchen deshalb einen neuen Film.
+Alle Texte stehen in [`src/data/content.js`](src/data/content.js), nur die Zeile auf der Startseite steht in `index.html`. Halte sie kurz, ein Satz je Eintrag reicht.
 
-`src/film/world.js` ist eine Kopie. Das Original liegt im Video-Kit, `python make.py --sync` kopiert es hierher.
+Ein neues Projekt braucht nur einen Eintrag dort. Seine Partikel formen dann die Anfangsbuchstaben des Namens. Eine eigene Form bekommt es, wenn du sie in `src/zero/shapes.js` unter `SHAPES` beschreibst und dem Projekt in `OF_PROJECT` zuordnest.
 
-## Wie die Seite aufgebaut ist
+Welcher Skill im Netz wohin führt, liest die Seite aus den `tech`-Listen der Projekte und Stationen. Schreibt eine Liste denselben Skill anders, gehört die Schreibweise in die Tabelle `ALSO` in `src/zero/links.js`.
 
-- **Player** (`src/film/player.js`): Der Film liegt als H.264-Segmente mit einem Keyframe alle 15 Bilder vor. WebCodecs dekodiert immer eine ganze Bildgruppe, beim Scrollen erscheint das passende Bild, zwischen zwei Bildern blendet es weich über. Ohne WebCodecs (oder nach Dekodierfehlern) springt ein `<video>`-Element ein.
-- **Stage** (`src/stage/stage.js`): rechnet die Scroll-Position in Filmzeit um und gibt jedem Frame die Kamera des sichtbaren Bildes an die Szenen in `src/scenes/`, die damit Karten, Beschriftungen und Glas-Panels an ihre 3D-Punkte setzen. Sie meldet auch, wie weit der Index über dem Film steht (`ctx.cover`), und springt per Linse zu Szenen oder Zeiten (`goto`, `gotoScene`).
-- **Live-Ebenen:** Sphere und Schriftzug sind WebGL2-Partikel (`points.js`, `swarm-sim.js`), die Speed-Effekte eine eigene WebGL2-Ebene über dem Film (`speedfx.js`), die nur läuft, solange ein Effekt aktiv ist.
-- **Ton** (`src/audio/sound.js`): live mit Web Audio erzeugt. Ein Startbildschirm holt den Klick, ohne den Browser keinen Ton erlauben. Ein Analyser liefert Pegel und Bänder für die audio-reaktiven Teile (`react.js`).
-- **Extras:** Tastenkürzel laufen über `src/stage/keys.js`, Terminal (`src/modules/terminal.js`), Director's Cut (`src/stage/cut.js`), Wort-Morph (`src/scenes/wordplay.js`), Timeline (`src/stage/scrub.js`), Hinweise (`src/stage/hints.js`), Linse zwischen Seiten (`src/modules/pagejump.js`).
+## Aufbau
+
+`src/main.js` liest die Adresse, zeigt den passenden Bereich und gibt dessen Szene an das Partikelfeld weiter. Jede Datei in `src/zero/scenes/` ist eine Szene und beantwortet in `fill` für jedes Bild nur eine Frage: Wo gehört jedes Partikel gerade hin? Den Weg dorthin, den Druck des Zeigers und das Zeichnen mit WebGL2 übernimmt `src/zero/field.js`. Auf langsamen Geräten verkleinert es den Schwarm von selbst.
+
+Die Rechnungen ohne Browser liegen getrennt davon und haben Tests: die Geometrie der Null in `dial.js`, die Formen in `shapes.js`, der Fluss in `river.js`, die Verbindungen der Skills in `links.js` und das HTML der Bereiche in `markup.js`.
+
+Impressum, Datenschutz und die 404-Seite sind eigene HTML-Dateien. Auf dem Weg dorthin schreibt der Schwarm den Namen der nächsten Seite, die ihn als Überschrift übernimmt. Von der 404-Seite nimmt er die Null in der Mitte mit zurück auf die Startseite. Das regeln `src/modules/passage.js`, `src/legal.js` und `src/notfound.js`.
+
+Die Startseite zeigt ihre Bewegung allen, auch wenn im System „Bewegung reduzieren“ eingeschaltet ist.
 
 ## Deploy
 
-Die Seite läuft als Container. `.github/workflows/image.yml` baut das Image, `.github/workflows/deploy.yml` rollt einen Commit aus oder zurück. `deploy/nginx.conf` liefert unbekannte Pfade mit der eigenen 404-Seite aus und lässt Browser HTML und Film bei jedem Aufruf neu prüfen, damit nach einem Deploy niemand die alte Version behält. Details zum Server stehen im Betriebshandbuch.
+Die Seite läuft als Container. `.github/workflows/image.yml` baut das Image, `.github/workflows/deploy.yml` rollt einen Commit aus oder zurück. `deploy/nginx.conf` liefert unbekannte Pfade mit der eigenen 404-Seite aus und lässt Browser das HTML bei jedem Aufruf neu prüfen, damit nach einem Deploy niemand die alte Version behält. Details zum Server stehen im Betriebshandbuch.

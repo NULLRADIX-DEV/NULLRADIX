@@ -12,42 +12,30 @@
         <meta name="description" content="Datenschutzerklärung - NULLRADIX" />
         <meta name="robots" content="noindex" />
 
-        <!-- arriving through the lens: stay closed until legal.js opens it -->
-        <script>try{if(sessionStorage.getItem('nr-iris'))document.documentElement.classList.add('is-arriving')}catch(e){}</script>
+        <!-- keeps the text hidden until legal.js has landed the word -->
+        <script>try{if(sessionStorage.getItem('nr-word'))document.documentElement.classList.add('is-arriving')}catch(e){}</script>
         <script type="module" src="/src/legal.js"></script>
     </head>
 
     <body>
         <a class="skip-link" href="#main">Skip to content</a>
 
-        <!-- ambient background -->
-        <div class="ghost" aria-hidden="true" data-ghost>NR</div>
-        <div class="grain" aria-hidden="true"></div>
-        <div class="jump" data-jump hidden aria-hidden="true">
-          <div class="jump__iris"></div>
-          <div class="jump__rim"></div>
-          <span class="jump__line"></span>
-          <span class="jump__cross"></span>
-          <p class="jump__label" data-jump-label></p>
-          <p class="jump__coords" data-jump-coords></p>
-        </div>
+        <div class="stage" aria-hidden="true"><canvas data-field></canvas></div>
 
-        <header class="site-header">
-            <div class="header-bar">
-                <a class="brand" href="/" aria-label="NULLRADIX - Startseite"
-                    >NULLRADIX</a
-                >
-                <nav class="site-nav" aria-label="Primary">
-                    <a href="/#work">Work</a>
-                    <a href="/#contact">Contact</a>
-                </nav>
-            </div>
+        <header class="bar">
+            <a class="bar__brand" href="/" aria-label="NULLRADIX - Startseite">NULLRADIX</a>
+            <nav class="bar__nav" aria-label="Primary">
+                <a href="/#about">About</a>
+                <a href="/#work">Work</a>
+                <a href="/#skills">Skills</a>
+                <a href="/#track">Track record</a>
+                <a href="/#contact">Contact</a>
+            </nav>
         </header>
 
         <main id="main">
             <section class="legal" aria-labelledby="legal-h">
                 <div class="legal__head">
-                    <p class="label">Rechtliches</p>
                     <h1 class="legal__title" id="legal-h">
                         Datenschutzerklärung
                     </h1>
@@ -178,13 +166,12 @@
             </section>
         </main>
 
-        <footer class="site-footer">
-            <span>NULLRADIX</span>
-            <nav class="footer-legal" aria-label="Rechtliches">
+        <footer class="foot">
+            <p>Available for work</p>
+            <nav class="foot__legal" aria-label="Rechtliches">
                 <a href="/impressum.html">Impressum</a>
-                <a href="/datenschutz.html">Datenschutz</a>
+                <a href="/datenschutz.html" aria-current="page">Datenschutz</a>
             </nav>
-            <span><span data-year>2026</span> - built with care</span>
         </footer>
     </body>
 </html>

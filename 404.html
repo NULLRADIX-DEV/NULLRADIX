@@ -4,42 +4,42 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/nr-avatar.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0c0c0d" />
     <title>404 - NULLRADIX</title>
-    <meta name="description" content="Nothing at this coordinate." />
+    <meta name="description" content="This page does not exist." />
     <meta name="robots" content="noindex" />
-    <!-- arriving through the lens: stay closed until notfound.js opens it -->
-    <script>try{if(sessionStorage.getItem('nr-iris'))document.documentElement.classList.add('is-arriving')}catch(e){}</script>
     <script type="module" src="/src/notfound.js"></script>
   </head>
 
-  <body class="nf">
-    <canvas class="nf__field" data-nf aria-hidden="true"></canvas>
-    <div class="grain" aria-hidden="true"></div>
-    <div class="jump" data-jump hidden aria-hidden="true">
-      <div class="jump__iris"></div>
-      <div class="jump__rim"></div>
-      <span class="jump__line"></span>
-      <span class="jump__cross"></span>
-      <p class="jump__label" data-jump-label></p>
-      <p class="jump__coords" data-jump-coords></p>
-    </div>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="nf__bar">
-      <a class="nf__brand" href="/" aria-label="NULLRADIX - home">NULLRADIX</a>
-      <span class="nf__xyz" data-nf-xyz aria-hidden="true">x +0000  y +0000</span>
+    <div class="stage" aria-hidden="true"><canvas data-field></canvas></div>
+
+    <header class="bar">
+      <a class="bar__brand" href="/" aria-label="NULLRADIX - home">NULLRADIX</a>
+      <nav class="bar__nav" aria-label="Primary">
+        <a href="/#about">About</a>
+        <a href="/#work">Work</a>
+        <a href="/#skills">Skills</a>
+        <a href="/#track">Track record</a>
+        <a href="/#contact">Contact</a>
+      </nav>
     </header>
 
-    <main class="nf__main" id="main">
-      <div class="nf__copy">
-        <p class="label">Error 404 <span class="label__sep">/</span> Signal lost</p>
-        <h1 class="nf__title">Nothing at this coordinate.</h1>
-        <p class="nf__lead">The page may have moved, or it never existed.</p>
-        <p class="nf__path" data-nf-path></p>
-        <a class="btn btn--primary nf__home" href="/">Back to origin</a>
-      </div>
+    <main class="lost" id="main">
+      <h1 class="lost__title"><span class="sr-only">Error 404. </span>Nothing here.</h1>
+      <a class="btn btn--primary" href="/">Back to the start</a>
     </main>
+
+    <footer class="foot">
+      <p>Available for work</p>
+      <nav class="foot__legal" aria-label="Legal">
+        <a href="/impressum.html">Impressum</a>
+        <a href="/datenschutz.html">Datenschutz</a>
+      </nav>
+    </footer>
   </body>
 </html>
