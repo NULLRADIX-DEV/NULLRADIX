@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutRiver } from '../src/zero/river.js';
+import { BEND, armAt, layoutRiver, middle } from '../src/zero/river.js';
 import { experience } from '../src/data/content.js';
 
 const R = layoutRiver(experience);
@@ -38,4 +38,16 @@ test('running arms never share a lane', () => {
   const lanes = R.arms.filter((a) => a.x1 === 1).map((a) => a.y1);
   assert.equal(new Set(lanes).size, lanes.length);
   for (const a of R.arms) assert.ok(a.y1 > 0 && a.y1 < 1);
+});
+
+test('a point on an arm finds that arm, also inside the bend', () => {
+  R.arms.forEach((a, i) => {
+    for (const x of [a.x0 + BEND * 0.7, (a.x0 + a.x1) / 2, a.x1 - 0.01]) assert.equal(armAt(R.arms, x, middle(a, x), 0.07), i);
+  });
+});
+
+test('a point beside the river finds no arm', () => {
+  assert.equal(armAt(R.arms, 0.1, 0.05, 0.07), -1);
+  assert.equal(armAt(R.arms, R.arms[0].x0 - 0.05, 0.5, 0.07), -1);
+  assert.equal(armAt(R.arms, 1.05, R.arms.at(-1).y1, 0.07), -1);
 });

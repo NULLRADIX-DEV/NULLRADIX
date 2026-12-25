@@ -1,11 +1,9 @@
 /** Track record: the zero unrolls into a river with an arm for every station. */
-import { layoutRiver } from '../river.js';
+import { BEND, armAt, layoutRiver, middle } from '../river.js';
 import { seeded } from '../shapes.js';
 import { el as make, qs, qsa } from '../../utils/dom.js';
 
-const BEND = 0.13; // how much of the axis an arm needs to reach its lane
 const girth = (across) => Math.max(9, Math.min(26, across * 0.055));
-const smooth = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
 export function createTrack(el, { max, experience, ids, onTurn }) {
   const { ticks, arms } = layoutRiver(experience);
@@ -22,22 +20,12 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
     speed[i] = (0.03 + R() * 0.03) / Math.max(0.3, arms[k].x1 - arms[k].x0);
     off[i] = R() + R() - 1;
   }
-  let L = null, r = null, now = 0;
+  let L = null, r = null, now = 0, over = -1;
 
   function open(i) {
     now = i;
     onTurn(ids[i]);
   }
-  names.forEach((name, i) => {
-    let over = false;
-    // enter also fires when a name just appears under a resting mouse
-    name.addEventListener('pointermove', (e) => {
-      if (over || e.pointerType !== 'mouse') return;
-      over = true;
-      if (i !== now) open(i);
-    });
-    name.addEventListener('pointerleave', () => (over = false));
-  });
 
   return {
     el,
@@ -60,7 +48,20 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
       });
       marks.forEach((m, i) => put(m, ticks[i].x, 0));
     },
-    select: (id) => (now = Math.max(0, ids.indexOf(id))),
+    select(id) {
+      now = Math.max(0, ids.indexOf(id));
+      over = id ? null : -1; // a linked station stays open under a resting mouse
+    },
+    hover({ target, clientX, clientY }) {
+      const x = clientX - r.left, y = clientY - r.top, across = L.tall ? r.width : r.height;
+      const [u, v] = L.tall ? [y / r.height, x / r.width] : [x / r.width, y / r.height];
+      const name = names.indexOf(target.closest('.river__name'));
+      const i = name >= 0 ? name : armAt(arms, u, v, (girth(across) * 1.3) / across);
+      if (i === over) return;
+      const fresh = over !== null;
+      over = i;
+      if (fresh && i >= 0 && i !== now) open(i);
+    },
     step: (d) => open((now + d + ids.length) % ids.length),
     fill(out, n, t, dt) {
       const along = L.tall ? r.height : r.width, across = L.tall ? r.width : r.height;
@@ -74,7 +75,7 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
         }
         const k = at[i], u = a.x0 + (a.x1 - a.x0) * k;
         const w = thick * (a.first ? 0.08 + 0.92 * k : 0.7 + 0.3 * k);
-        const p = u * along, q = (a.y0 + (a.y1 - a.y0) * smooth((u - a.x0) / BEND)) * across + off[i] * w + Math.sin(u * 14 - t * 1.2) * thick * 0.25;
+        const p = u * along, q = middle(a, u) * across + off[i] * w + Math.sin(u * 14 - t * 1.2) * thick * 0.25;
         out.x[i] = r.left + (L.tall ? q : p);
         out.y[i] = r.top + (L.tall ? p : q);
         out.b[i] = (arm[i] === now ? 0.85 : 0.24) * Math.min(1, k * 14 + (a.first ? 0 : 0.4), a.x1 === 1 ? (1 - k) * 14 : 1);

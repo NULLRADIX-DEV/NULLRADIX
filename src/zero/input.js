@@ -87,6 +87,7 @@ export function wireInput({ field, scene, layout, back }) {
     field.pointer.x = e.clientX;
     field.pointer.y = e.clientY;
     field.pointer.on = !held?.rim;
+    if (e.pointerType === 'mouse' && !e.buttons && !word) scene().hover?.(e);
     if (!held) return;
     if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 6) held.far = true;
     if (!held.rim || !held.far) return;
