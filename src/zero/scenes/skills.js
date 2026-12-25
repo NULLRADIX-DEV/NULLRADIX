@@ -10,31 +10,39 @@ export function createSkills(el, { max, skills, projects, experience }) {
   const { nodes, links } = linkSkills(skills, projects, experience);
   const from = qsa('[data-skill]', el), to = qsa('[data-node]', el), say = qs('[data-wires]', el);
   const at = new Float32Array(max), speed = new Float32Array(max), off = new Float32Array(max), R = seeded(17);
-  const on = new Uint8Array(max), next = new Uint8Array(max), rest = new Float32Array(max), fade = new Float32Array(max);
+  const on = new Uint8Array(max);
   for (let i = 0; i < max; i++) {
     at[i] = R();
     speed[i] = 0.05 + R() * 0.06;
     off[i] = R() + R() - 1;
-    fade[i] = 0.1 + R() * 0.3;
-    on[i] = next[i] = i % links.length;
+    on[i] = i % links.length;
   }
   let picked = null, live = links, count = max, wide = 1.5;
 
   const touches = (l, item) => (item.dataset.skill ? l.skill === item.dataset.skill : l.node === Number(item.dataset.node));
-  /** spreads the swarm evenly over the live links, whoever is on one already stays */
+  /** spreads the swarm evenly over the live links, every line swings over to its closest relative */
   function assign() {
-    const ids = (live.length ? live : links).map((l) => links.indexOf(l)), room = new Array(links.length).fill(0), free = [];
+    const ids = (live.length ? live : links).map((l) => links.indexOf(l)), room = new Array(links.length).fill(0);
     for (const id of ids) room[id] = Math.ceil(count / ids.length);
+    const kin = links.map((a) => ids.filter((id) => links[id].skill === a.skill || links[id].node === a.node));
+    const turn = new Array(links.length).fill(0), left = links.map(() => []);
     for (let i = 0; i < count; i++) {
-      if (room[on[i]] > 0) room[(next[i] = on[i])]--;
-      else free.push(i);
+      const was = on[i], near = kin[was];
+      if (room[was] > 0) {
+        room[was]--;
+        continue;
+      }
+      let k = 0;
+      while (k < near.length && !room[near[(turn[was] + k) % near.length]]) k++;
+      if (k === near.length) left[was].push(i);
+      else room[(on[i] = near[(turn[was]++ + k) % near.length])]--;
     }
+    // the rest keeps its order from top to bottom, so nothing crosses
     let k = 0;
-    for (const i of free) {
-      while (!room[ids[k % ids.length]]) k++;
-      room[(next[i] = ids[k++ % ids.length])]--;
+    for (const i of left.flat()) {
+      while (!room[ids[k]]) k++;
+      room[(on[i] = ids[k])]--;
     }
-    rest.set(fade);
   }
 
   function choose(item) {
@@ -72,10 +80,7 @@ export function createSkills(el, { max, skills, projects, experience }) {
       choose(null);
       return true;
     },
-    leave() {
-      choose(null);
-      on.set(next);
-    },
+    leave: () => choose(null),
     fill(out, n, t, dt) {
       if (n !== count) {
         count = n;
@@ -89,16 +94,10 @@ export function createSkills(el, { max, skills, projects, experience }) {
           at[i] -= 1;
           out.jump[i] = 1;
         }
-        // nobody flies across: fade out on the old link, come up on the new one
-        const moving = on[i] !== next[i];
-        if (moving && (rest[i] -= dt) <= 0) {
-          on[i] = next[i];
-          out.jump[i] = 1;
-        }
         const w = links[on[i]].w, k = at[i], ends = Math.min(1, k * 9, (1 - k) * 9);
         out.x[i] = w.x0 + (w.x1 - w.x0) * k;
         out.y[i] = w.y0 + (w.y1 - w.y0) * smooth(k) + off[i] * wide * (0.35 + Math.sin(Math.PI * k));
-        out.b[i] = moving ? 0 : glow * ends;
+        out.b[i] = glow * ends;
       }
     },
   };
