@@ -1,0 +1,534 @@
+/* The start page, main.js sets the layout variables. */
+
+/* everyone gets the motion here, tokens.css would switch the transitions off */
+:root {
+  --dur-fast: 200ms;
+  --dur: 420ms;
+  --dur-slow: 900ms;
+  --fs-text: clamp(0.94rem, 0.86rem + 0.3vw, 1.12rem);
+  --fs-name: clamp(0.9rem, 0.8rem + 0.35vw, 1.15rem);
+}
+
+body {
+  min-height: 100svh;
+}
+
+html.is-turning,
+html.is-turning * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.names a,
+.river__name {
+  color: var(--c-muted);
+  transition: color var(--dur-fast) var(--ease);
+}
+:is(.names a, .river__name):is(:hover, :focus-visible, [aria-current]) {
+  color: var(--c-near);
+}
+
+/* at the start the names on the zero are the navigation */
+[data-at='top']:not([data-screen='tall']) .bar__nav {
+  opacity: 0;
+  visibility: hidden;
+}
+
+main:focus,
+:is(h1, h2, h3):focus {
+  outline: none;
+}
+
+/* ---- chapters ---- */
+.ch {
+  position: absolute;
+  inset: var(--head) 0 var(--foot);
+  z-index: var(--z-base);
+  pointer-events: none;
+  animation: arrive var(--dur-slow) var(--ease) both;
+  transition: opacity var(--dur) var(--ease);
+}
+.ch :is(a, button, .copy, .track__copy) {
+  pointer-events: auto;
+}
+@keyframes arrive {
+  from { opacity: 0; }
+}
+html:is(.is-typing, .is-leaving) :is(.ch, .bar__nav, .foot) {
+  opacity: 0;
+  pointer-events: none;
+}
+html:is(.is-typing, .is-leaving) .ch * {
+  pointer-events: none;
+}
+html:not(.is-ready) .ch {
+  opacity: 0;
+}
+
+.scroll {
+  padding-block: 0.4rem; /* room for descenders and focus rings */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-far) transparent;
+}
+.copy {
+  container-type: inline-size;
+  position: absolute;
+  left: var(--edge);
+  top: 50%;
+  width: min(calc(var(--copy) - var(--edge)), 34rem);
+  max-height: 100%;
+  transform: translateY(-50%);
+}
+.title {
+  font-family: var(--ff-display);
+  font-size: clamp(1.9rem, 1rem + 2.6vw, 3.6rem);
+  font-variation-settings: 'wght' 800, 'wdth' 104;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.copy .title {
+  font-size: clamp(1.9rem, 11.5cqi, 3.6rem);
+}
+.ch-top .title {
+  font-size: clamp(2.1rem, 14cqi, 4.6rem);
+}
+.text {
+  max-width: 60ch;
+  margin-top: 1.1em;
+  font-size: var(--fs-text);
+  line-height: 1.6;
+  color: color-mix(in oklab, var(--c-near) 86%, var(--c-void));
+}
+.meta {
+  margin-top: 0.9em;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--c-muted);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.4rem;
+}
+.links a:not(.btn),
+.mail {
+  text-decoration: underline;
+  text-decoration-color: var(--c-far);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--dur-fast) var(--ease);
+}
+.links a:not(.btn):is(:hover, :focus-visible),
+.mail:is(:hover, :focus-visible) {
+  text-decoration-color: var(--c-near);
+}
+
+/* ---- a name on its way to the headline ---- */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.letter {
+  display: inline-block;
+  will-change: transform;
+}
+.copy.is-flying {
+  overflow: visible; /* the letters come from outside the box */
+}
+.ch-work article > :not(.title) {
+  animation: arrive 500ms 120ms var(--ease) both;
+}
+
+/* ---- names on the zero ---- */
+.names {
+  user-select: none;
+}
+.names a {
+  -webkit-user-drag: none;
+  touch-action: pinch-zoom; /* a finger on a name turns the zero as well */
+  position: fixed;
+  left: 0;
+  top: 0;
+  padding: 0.3rem 0.2rem;
+  font-family: var(--ff-display);
+  font-size: var(--fs-name);
+  font-variation-settings: 'wght' 560, 'wdth' 100;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.names--big a {
+  font-size: clamp(1.05rem, 0.85rem + 0.7vw, 1.55rem);
+  font-variation-settings: 'wght' 700, 'wdth' 104;
+}
+.hint {
+  position: fixed;
+  left: var(--cx);
+  top: var(--cy);
+  transform: translate(-50%, -50%);
+  font-size: 0.95rem;
+  color: var(--c-muted);
+}
+.for-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .for-touch { display: inline; }
+  .for-mouse { display: none; }
+}
+
+/* ---- about ---- */
+.ch-about {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: 0.5rem var(--edge) 0.75rem;
+}
+.about__stage,
+.about__proofs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+.about__fields {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+  margin-top: clamp(1rem, 4vh, 3rem);
+}
+.pick {
+  width: 100%;
+  padding: 0.4rem 0;
+  text-align: left;
+  transition: opacity var(--dur) var(--ease);
+}
+.pick strong {
+  display: block;
+  font-family: var(--ff-display);
+  font-size: clamp(1.1rem, 0.9rem + 0.7vw, 1.6rem);
+  font-variation-settings: 'wght' 760, 'wdth' 104;
+  line-height: 1.2;
+  transition: font-variation-settings var(--dur) var(--ease);
+}
+.pick span {
+  display: block;
+  max-width: 38ch;
+  margin-top: 0.35em;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--c-muted);
+}
+.about__fields strong {
+  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.25rem);
+}
+/* the stack shows once you point at a field */
+.about__fields span {
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.about__fields .is-on span {
+  opacity: 1;
+}
+.ch-about .pick {
+  text-align: center;
+}
+.ch-about .pick span {
+  margin-inline: auto;
+}
+.has-pick .pick:not(.is-on) {
+  opacity: 0.38;
+}
+.pick.is-on strong {
+  font-variation-settings: 'wght' 860, 'wdth' 118;
+}
+
+/* ---- skills ---- */
+.ch-skills {
+  --row: clamp(1.3rem, calc((100svh - var(--head) - var(--foot) - 4.5rem) / 20.5), 2.2rem);
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem var(--edge);
+}
+.skills__from {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.skills__group {
+  display: grid;
+  grid-template-columns: clamp(6.5rem, 13vw, 13rem) auto;
+}
+.skills__group h3 {
+  font-family: var(--ff-display);
+  font-size: calc(var(--row) * 0.62);
+  font-variation-settings: 'wght' 800, 'wdth' 104;
+  line-height: var(--row);
+  letter-spacing: 0;
+}
+.skills__to {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.wire {
+  display: block;
+  padding: 0;
+  font-size: calc(var(--row) * 0.6);
+  line-height: var(--row);
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--c-near) 82%, var(--c-void));
+  transition: color var(--dur-fast) var(--ease);
+}
+.skills__to .wire {
+  font-family: var(--ff-display);
+  font-variation-settings: 'wght' 620, 'wdth' 100;
+}
+.wire:hover,
+.has-pick .wire.is-on {
+  color: var(--c-near);
+}
+.has-pick .wire:not(.is-on) {
+  color: var(--c-far);
+}
+
+/* ---- track record ---- */
+.ch-track {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 0.5rem var(--edge) 0.75rem;
+}
+.river {
+  position: relative;
+}
+.river__name,
+.river__year {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+.river__name {
+  padding: 0.3rem 0;
+  font-family: var(--ff-display);
+  font-size: clamp(0.95rem, 0.8rem + 0.55vw, 1.35rem);
+  font-variation-settings: 'wght' 700, 'wdth' 104;
+  line-height: 1.2;
+}
+.river__year {
+  height: 100%;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--c-line);
+  display: flex;
+  align-items: flex-end;
+  font-size: 0.875rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-mid);
+}
+.track__copy {
+  height: clamp(9rem, 24vh, 13rem);
+}
+.track__copy .title {
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.6rem);
+}
+.track__copy .text {
+  max-width: 76ch;
+  margin-top: 0.7em;
+}
+.track__copy .meta {
+  margin-top: 0.5em;
+}
+
+/* ---- contact ---- */
+.mail {
+  display: inline-block;
+  margin-top: 1.6rem;
+  font-family: var(--ff-display);
+  font-size: clamp(1.25rem, 7.4cqi, 2.2rem);
+  font-variation-settings: 'wght' 560, 'wdth' 100;
+}
+.socials {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.5rem;
+  margin-top: 1.8rem;
+}
+.socials a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--c-muted);
+  transition: color var(--dur-fast) var(--ease);
+}
+.socials a:is(:hover, :focus-visible) {
+  color: var(--c-near);
+}
+
+/* a real field for the phone keyboard, 16px keeps iOS from zooming in */
+.type {
+  position: fixed;
+  left: 50%;
+  top: 30%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+/* ---- phones held upright ---- */
+[data-screen='tall'] :is(.ch-top, .ch-contact, .ch-work) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: calc(var(--under) + 0.5rem) var(--edge) 0;
+}
+[data-screen='tall'] .copy {
+  position: static;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  transform: none;
+}
+[data-screen='tall'] .names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+[data-screen='tall'] .names--big {
+  display: none;
+}
+[data-screen='tall'] .names a {
+  position: static;
+  touch-action: manipulation;
+}
+[data-screen='tall'] .text {
+  margin-top: 0.7em;
+  line-height: 1.5;
+}
+[data-screen='tall'] .links {
+  margin-top: 0.9rem;
+}
+[data-screen='tall'] .ch-about {
+  grid-template-rows: auto minmax(6rem, 1fr) auto auto;
+}
+[data-screen='tall'] .about__proofs {
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+}
+[data-screen='tall'] .about__fields {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  padding-bottom: 1.5rem;
+}
+[data-screen='tall'] .about__fields span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+[data-screen='tall'] .about__head .title {
+  font-size: 1.5rem;
+}
+[data-screen='tall'] .ch-about .pick {
+  text-align: left;
+}
+[data-screen='tall'] .pick {
+  padding: 0.2rem 0;
+}
+[data-screen='tall'] .pick span {
+  max-width: none;
+  margin-top: 0.1em;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+[data-screen='tall'] .ch-skills {
+  --row: clamp(1.25rem, calc((100svh - var(--head) - var(--foot) - 2.5rem) / 24.5), 2rem);
+}
+[data-screen='tall'] .skills__group {
+  display: block;
+}
+[data-screen='tall'] .river__year {
+  height: auto;
+  width: 100%;
+  padding: 0.35rem 0 0;
+  border-left: 0;
+  border-top: 1px solid var(--c-line);
+}
+[data-screen='tall'] .ch-track {
+  gap: 2.4rem;
+}
+[data-screen='tall'] .track__copy {
+  height: 11.5rem;
+}
+@media (max-height: 700px) {
+  [data-screen='tall'] :is(.ch-work, .ch-contact) .title {
+    font-size: 1.85rem;
+  }
+  [data-screen='tall'] :is(.mail, .socials) {
+    margin-top: 0.8rem;
+  }
+  [data-screen='tall'] :is(.links, .meta) {
+    margin-top: 0.6rem;
+  }
+}
+
+/* ---- phones held sideways ---- */
+[data-screen='short'] .title {
+  font-size: 1.6rem;
+}
+[data-screen='short'] .ch-top .title {
+  font-size: 2.3rem;
+}
+[data-screen='short'] :is(.text, .meta) {
+  margin-top: 0.5em;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+[data-screen='short'] .links {
+  margin-top: 0.7rem;
+}
+[data-screen='short'] .btn {
+  padding: 0.45rem 1rem;
+}
+[data-screen='short'] .about__fields {
+  margin-top: 0.2rem;
+}
+[data-screen='short'] .pick span {
+  margin-top: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+[data-screen='short'] .pick {
+  padding: 0.1rem 0;
+}
+[data-screen='short'] :is(.mail, .socials) {
+  margin-top: 0.8rem;
+}
+[data-screen='short'] .track__copy {
+  height: 7.8rem;
+}
+[data-screen='short'] .ch-skills {
+  --row: 1.3rem;
+}
+[data-screen='short'] .skills__from {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 2rem;
+}
+[data-screen='short'] .skills__group {
+  display: block;
+}

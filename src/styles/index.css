@@ -1,9 +1,5 @@
 @import './tokens.css';
 @import './base.css';
 @import './ui.css';
-@import './stage.css';
-@import './jump.css';
-@import './scenes.css';
-@import './static.css';
-@import './dossier.css';
-@import './terminal.css';
+@import './frame.css';
+@import './zero.css';

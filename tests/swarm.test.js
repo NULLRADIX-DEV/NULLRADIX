@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSwarm, stepSwarm } from '../src/scenes/swarm-sim.js';
+import { createSwarm, stepSwarm } from '../src/particles/swarm-sim.js';
 
 const home = (pts) => ({ hx: Float32Array.from(pts.map((p) => p[0])), hy: Float32Array.from(pts.map((p) => p[1])) });
 const run = (s, h, steps, pointer) => {
