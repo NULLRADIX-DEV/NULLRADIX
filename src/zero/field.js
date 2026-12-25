@@ -27,6 +27,11 @@ export function createField(canvas, max) {
     word = next;
   }
 
+  /** how far the pointer pushes, a scene may ask for a lighter touch */
+  function reach() {
+    if (L) pointer.radius = Math.max(60, Math.min(130, L.vw * 0.07)) * (scene?.touch ?? 1);
+  }
+
   function measure(ms) {
     if (ms > 60) return; // away or throttled
     spent += ms;
@@ -64,6 +69,7 @@ export function createField(canvas, max) {
           x[i] = out.x[i];
           y[i] = out.y[i];
           b[i] = 0;
+          sim.ox[i] = sim.oy[i] = sim.vx[i] = sim.vy[i] = 0; // a push stays where it happened
         }
       }
       const k = step[pace[i]];
@@ -86,11 +92,12 @@ export function createField(canvas, max) {
     show(next) {
       if (next !== scene) calm = t + 1.2; // streams wait until everyone has arrived
       scene = next;
+      reach();
     },
     resize(layout) {
       L = layout;
       points.resize(L.vw, L.vh);
-      pointer.radius = Math.max(60, Math.min(130, L.vw * 0.07));
+      reach();
       gain = Math.min(0.8, 0.42 + L.b / 1200); // small screens pack the points closer
     },
     word: setWord,

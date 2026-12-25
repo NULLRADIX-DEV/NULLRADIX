@@ -1,5 +1,5 @@
 /** Track record: the zero unrolls into a river with an arm for every station. */
-import { BEND, armAt, layoutRiver, middle } from '../river.js';
+import { BEND, armAt, layoutRiver, middle, routesOf } from '../river.js';
 import { seeded } from '../shapes.js';
 import { el as make, qs, qsa } from '../../utils/dom.js';
 
@@ -9,15 +9,17 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
   const { ticks, arms } = layoutRiver(experience);
   const box = qs('[data-river]', el), names = qsa('.river__name', el);
   const marks = ticks.map((k) => box.appendChild(make('span', { class: 'river__year', 'aria-hidden': 'true' }, k.label)));
-  const at = new Float32Array(max), speed = new Float32Array(max), off = new Float32Array(max), arm = new Uint8Array(max), R = seeded(23);
-  // longer arms get more of the swarm
-  const share = arms.map((a) => a.x1 - a.x0 + 0.06), sum = share.reduce((a, b) => a + b, 0);
+  const routes = routesOf(arms), shore = arms[0].x1;
+  // shared stretches carry several streams, dimmed so they do not outshine the rest
+  const BINS = 256, armOf = (legs, u) => legs.find((l) => u < l.x1)?.arm ?? legs.at(-1).arm;
+  const dim = routes.map((legs) => Float32Array.from({ length: BINS }, (_, b) => {
+    const u = (b + 0.5) / BINS, here = armOf(legs, u);
+    return routes.filter((other) => armOf(other, u) === here).length ** -0.6;
+  }));
+  const at = new Float32Array(max), speed = new Float32Array(max), off = new Float32Array(max), leg = new Uint8Array(max), R = seeded(23);
   for (let i = 0; i < max; i++) {
-    let r = R() * sum, k = 0;
-    while (k < arms.length - 1 && (r -= share[k]) > 0) k++;
-    arm[i] = k;
     at[i] = R();
-    speed[i] = (0.03 + R() * 0.03) / Math.max(0.3, arms[k].x1 - arms[k].x0);
+    speed[i] = 0.028 + R() * 0.02;
     off[i] = R() + R() - 1;
   }
   let L = null, r = null, now = 0, over = -1;
@@ -30,6 +32,7 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
   return {
     el,
     first: ids[0],
+    touch: 0.42,
     layout(next) {
       L = next;
       r = box.getBoundingClientRect();
@@ -67,18 +70,21 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
       const along = L.tall ? r.height : r.width, across = L.tall ? r.width : r.height;
       const thick = girth(across);
       for (let i = 0; i < n; i++) {
-        const a = arms[arm[i]];
+        const legs = routes[i % routes.length];
         at[i] += speed[i] * dt;
         if (at[i] >= 1) {
           at[i] -= 1;
+          leg[i] = 0;
           out.jump[i] = 1;
         }
-        const k = at[i], u = a.x0 + (a.x1 - a.x0) * k;
-        const w = thick * (a.first ? 0.08 + 0.92 * k : 0.7 + 0.3 * k);
-        const p = u * along, q = middle(a, u) * across + off[i] * w + Math.sin(u * 14 - t * 1.2) * thick * 0.25;
+        const u = legs[0].x0 + (1 - legs[0].x0) * at[i];
+        while (leg[i] < legs.length - 1 && u >= legs[leg[i]].x1) leg[i]++;
+        const k = legs[leg[i]].arm;
+        const w = thick * (0.08 + 0.92 * Math.min(1, u / shore)); // thin at the source
+        const p = u * along, q = middle(arms[k], u) * across + off[i] * w + Math.sin(u * 14 - t * 1.2) * thick * 0.25;
         out.x[i] = r.left + (L.tall ? q : p);
         out.y[i] = r.top + (L.tall ? p : q);
-        out.b[i] = (arm[i] === now ? 0.85 : 0.24) * Math.min(1, k * 14 + (a.first ? 0 : 0.4), a.x1 === 1 ? (1 - k) * 14 : 1);
+        out.b[i] = (k === now ? 0.85 : 0.26) * dim[i % routes.length][Math.min(BINS - 1, (u * BINS) | 0)] * Math.min(1, at[i] * 40, (1 - at[i]) * 16);
       }
     },
   };

@@ -21,6 +21,20 @@ export function armAt(arms, x, y, reach) {
   return best;
 }
 
+/** the ways through the river, from its source along the branches to every open end */
+export function routesOf(arms) {
+  const flowsOn = (i) => arms.some((b) => b.parent === i && b.x0 >= arms[i].x1);
+  return arms.flatMap((_, end) => {
+    if (flowsOn(end)) return [];
+    const legs = [];
+    for (let i = end, x1 = arms[end].x1; i >= 0; i = arms[i].parent) {
+      legs.unshift({ arm: i, x0: arms[i].x0, x1 });
+      x1 = arms[i].x0;
+    }
+    return [legs];
+  });
+}
+
 /** "2026" or "Sep 2026" as a number, everything else is today */
 function when(v) {
   const [, month, year] = v.match(/^(?:([A-Z][a-z]{2}) )?(\d{4})$/) ?? [];
@@ -55,7 +69,7 @@ export function layoutRiver(experience) {
     const { from, to } = spans[i], y1 = lane(x.org);
     const flowing = arms.filter((a) => a.from <= from && a.to >= from);
     const parent = flowing.sort((a, b) => Math.abs(a.y1 - y1) - Math.abs(b.y1 - y1))[0];
-    arms.push({ from, to, x0: xOf(from), x1: xOf(to), y0: parent ? parent.y1 : y1, y1, first: i === 0 });
+    arms.push({ from, to, x0: xOf(from), x1: xOf(to), y0: parent ? parent.y1 : y1, y1, first: i === 0, parent: arms.indexOf(parent) });
   });
   return { ticks, arms };
 }
