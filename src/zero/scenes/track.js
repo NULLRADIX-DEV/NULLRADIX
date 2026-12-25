@@ -24,6 +24,21 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
   }
   let L = null, r = null, now = 0;
 
+  function open(i) {
+    now = i;
+    onTurn(ids[i]);
+  }
+  names.forEach((name, i) => {
+    let over = false;
+    // enter also fires when a name just appears under a resting mouse
+    name.addEventListener('pointermove', (e) => {
+      if (over || e.pointerType !== 'mouse') return;
+      over = true;
+      if (i !== now) open(i);
+    });
+    name.addEventListener('pointerleave', () => (over = false));
+  });
+
   return {
     el,
     first: ids[0],
@@ -46,10 +61,7 @@ export function createTrack(el, { max, experience, ids, onTurn }) {
       marks.forEach((m, i) => put(m, ticks[i].x, 0));
     },
     select: (id) => (now = Math.max(0, ids.indexOf(id))),
-    step(d) {
-      now = (now + d + ids.length) % ids.length;
-      onTurn(ids[now]);
-    },
+    step: (d) => open((now + d + ids.length) % ids.length),
     fill(out, n, t, dt) {
       const along = L.tall ? r.height : r.width, across = L.tall ? r.width : r.height;
       const thick = girth(across);

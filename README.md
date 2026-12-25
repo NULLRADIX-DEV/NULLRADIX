@@ -4,7 +4,7 @@ Das Portfolio von Tristan unter [nullradix.de](https://nullradix.de). Die Starts
 
 ## Bedienung
 
-Bei den Projekten dreht man die Null mit der Maus, dem Finger, dem Mausrad oder den Pfeiltasten. In den anderen Bereichen gehen Pfeiltasten und Mausrad durch die Einträge, Esc geht einen Schritt zurück. Wer einfach lostippt, bekommt sein Wort aus Partikeln, auf dem Handy nach einem Tipp in die Null.
+Bei den Projekten dreht man die Null mit der Maus, dem Finger, dem Mausrad oder den Pfeiltasten. In den anderen Bereichen gehen Pfeiltasten und Mausrad durch die Einträge, beim Werdegang reicht es auch, mit der Maus auf eine Station zu zeigen. Esc geht einen Schritt zurück. Wer einfach lostippt, bekommt sein Wort aus Partikeln, auf dem Handy nach einem Tipp in die Null.
 
 Jeder Bereich, jedes Projekt und jede Station hat eine eigene Adresse, etwa `/#skills`, `/#noose` oder `/#4sellers`.
 
