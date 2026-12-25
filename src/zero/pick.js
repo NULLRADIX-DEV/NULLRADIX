@@ -1,9 +1,21 @@
+const LINGER = 400; // ms
+
 /** Pointing, focusing or tapping an item picks it. */
-export function wirePick(items, choose, current) {
+export function wirePick(items, pick, current) {
+  let going = 0;
+  const choose = (el) => {
+    clearTimeout(going);
+    pick(el);
+  };
+  // the way to the next item must not drop the pick
+  const linger = () => {
+    clearTimeout(going);
+    going = setTimeout(pick, LINGER, null);
+  };
   for (const el of items) {
     let touched = false;
     el.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && choose(el));
-    el.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && choose(null));
+    el.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && linger());
     el.addEventListener('pointerdown', (e) => (touched = e.pointerType !== 'mouse'));
     el.addEventListener('focus', () => !touched && el.matches(':focus-visible') && choose(el));
     el.addEventListener('blur', () => choose(null));
